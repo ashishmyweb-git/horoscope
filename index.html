@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Horoscope</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Confetti for a magical touch -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <!-- html2canvas for Instagram Story sharing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <style>
+        body {
+            /* Mystical gradient background */
+            background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Glassmorphism card effect */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+
+        .zodiac-card {
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .zodiac-card:hover, .zodiac-card:active {
+            transform: translateY(-5px) scale(1.02);
+            background: rgba(255, 255, 255, 0.6);
+            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        .animate-float {
+            display: inline-block;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        /* Hide scrollbar for grid */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center py-6 px-4 text-gray-800">
+
+    <!-- Background Music Element -->
+    <audio id="bg-music" loop>
+        <source src="https://cdn.pixabay.com/audio/2022/05/27/audio_1808fbf07a.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="w-full max-w-md md:max-w-3xl lg:max-w-5xl flex flex-col items-center flex-grow relative transition-all duration-300">
+        
+        <!-- Floating Top Right Buttons -->
+        <div class="fixed top-4 right-4 flex gap-2 z-50">
+            <!-- Language Toggle Button -->
+            <button id="lang-toggle" class="glass-card w-12 h-12 flex items-center justify-center rounded-full text-lg font-bold hover:bg-white/60 transition-all active:scale-95 shadow-md border border-white/50" title="Switch Language">
+                A/ଅ
+            </button>
+            <!-- Music Toggle Button -->
+            <button id="music-toggle" class="glass-card w-12 h-12 flex items-center justify-center rounded-full text-xl hover:bg-white/60 transition-all active:scale-95 shadow-md border border-white/50" title="Play/Pause Music">
+                🔇
+            </button>
+            <!-- Theme Toggle Button -->
+            <button id="theme-toggle" class="glass-card w-12 h-12 flex items-center justify-center rounded-full text-xl hover:bg-white/60 transition-all active:scale-95 shadow-md border border-white/50" title="Change Vibe">
+                🎨
+            </button>
+        </div>
+
+        <!-- Header -->
+        <div class="text-center mb-6 w-full mt-6">
+            <h1 id="app-title" class="text-3xl sm:text-4xl font-extrabold text-indigo-900 tracking-tight mb-2 drop-shadow-sm whitespace-nowrap">
+                <span class="animate-float" style="animation-delay: 0s;">✨</span> 
+                Horoscope
+                <span class="animate-float" style="animation-delay: 1s;">✨</span>
+            </h1>
+            <p id="app-subtitle" class="text-sm font-semibold text-indigo-700 glass-card px-5 py-2 rounded-full inline-block">
+                Your Monthly Stars & Magic 🌙
+            </p>
+            <p id="app-desc" class="text-xs font-medium text-indigo-800/80 mt-3 px-4 italic leading-relaxed">
+                They say our destinies are written in the stars, but it was my love for you that wrote this code. I built this little universe just to make you smile. 💫
+            </p>
+        </div>
+
+        <!-- NEW: Feature Buttons (Tarot & Compatibility) -->
+        <div id="feature-buttons" class="flex gap-3 mb-6 w-full justify-center transition-all duration-300 px-4 md:px-0">
+            <button id="vibe-check-btn" class="flex-1 max-w-[180px] bg-gradient-to-r from-pink-400 to-rose-400 text-white font-bold py-3 px-4 rounded-2xl shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
+                💖 Vibe Check
+            </button>
+            <button id="tarot-btn" class="flex-1 max-w-[180px] bg-gradient-to-r from-indigo-400 to-purple-400 text-white font-bold py-3 px-4 rounded-2xl shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
+                🔮 Daily Tarot
+            </button>
+        </div>
+
+        <!-- View 1: Zodiac Grid -->
+        <div id="grid-view" class="w-full grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6 pb-10 transition-all duration-300">
+            <!-- Cards will be injected here by JavaScript -->
+        </div>
+
+        <!-- View 2: Prediction Detail (Hidden by default) -->
+        <div id="detail-view" class="w-full hidden flex-col items-center">
+            
+            <button id="back-btn" class="self-start md:ml-4 lg:ml-0 mb-4 flex items-center gap-2 text-indigo-900 font-bold bg-white/50 px-4 py-2 rounded-xl hover:bg-white/80 transition-all">
+                <span>←</span> Back to Stars
+            </button>
+
+            <!-- Card wrapped in an ID for Image Capture -->
+            <div id="capture-area" class="glass-card w-full md:max-w-2xl lg:max-w-3xl rounded-3xl p-8 md:p-12 flex flex-col items-center text-center relative overflow-hidden transition-all duration-300">
+                
+                <!-- Decorative background blob -->
+                <div class="absolute -top-10 -right-10 w-32 md:w-48 h-32 md:h-48 bg-pink-300 rounded-full mix-blend-multiply filter blur-2xl opacity-50"></div>
+                <div class="absolute -bottom-10 -left-10 w-32 md:w-48 h-32 md:h-48 bg-indigo-300 rounded-full mix-blend-multiply filter blur-2xl opacity-50"></div>
+
+                <div id="detail-icon" class="text-6xl md:text-7xl mb-2 z-10">♈</div>
+                <h2 id="detail-name" class="text-3xl md:text-4xl font-extrabold text-indigo-900 mb-1 z-10">Aries</h2>
+                <p id="detail-dates" class="text-xs md:text-sm font-bold text-indigo-500 uppercase tracking-widest mb-6 z-10">Mar 21 - Apr 19</p>
+
+                <div class="w-full h-px bg-indigo-200 mb-6 z-10"></div>
+
+                <h3 id="energy-title" class="text-lg md:text-xl font-bold text-pink-600 mb-3 z-10">✨ This Month's Energy</h3>
+                <p id="detail-prediction" class="text-indigo-900 md:text-lg leading-relaxed font-medium z-10">
+                    Prediction goes here...
+                </p>
+
+                <!-- NEW: Aesthetic Vibe Section -->
+                <div class="w-full mt-6 text-left z-10">
+                   <p id="aesthetic-title" class="text-xs md:text-sm font-bold text-pink-400 uppercase tracking-wider mb-1">Current Aesthetic</p>
+                   <p id="detail-vibe" class="text-sm md:text-base text-indigo-800 font-medium italic">Vibe goes here...</p>
+                </div>
+
+                <!-- NEW: Grid for quick facts -->
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-5 mt-6 w-full z-10">
+                    <div class="bg-indigo-50/80 p-3 md:p-4 rounded-2xl border border-indigo-100 flex flex-col items-center justify-center">
+                        <p id="color-title" class="text-[10px] md:text-xs font-bold text-indigo-400 uppercase mb-1">Lucky Color</p>
+                        <p id="detail-color" class="text-sm md:text-base font-bold text-indigo-800 text-center">Rose Gold 🎀</p>
+                    </div>
+                    <div class="bg-indigo-50/80 p-3 md:p-4 rounded-2xl border border-indigo-100 flex flex-col items-center justify-center">
+                        <p id="numbers-title" class="text-[10px] md:text-xs font-bold text-indigo-400 uppercase mb-1">Lucky Numbers</p>
+                        <p id="detail-numbers" class="text-sm md:text-base font-bold text-indigo-800 text-center">7, 11, 22</p>
+                    </div>
+                    <div class="bg-indigo-50/80 p-3 md:p-4 rounded-2xl border border-indigo-100 col-span-2 md:col-span-1 flex flex-col items-center justify-center">
+                        <p id="match-title" class="text-[10px] md:text-xs font-bold text-indigo-400 uppercase mb-1">Best Match (Vibe Check)</p>
+                        <p id="detail-match" class="text-sm md:text-base font-bold text-indigo-800 text-center">Leo & Sagittarius</p>
+                    </div>
+                </div>
+
+                <!-- NEW: Sarcastic/Funny Section -->
+                <div class="mt-6 bg-white/60 w-full p-4 md:p-6 rounded-2xl z-10 border border-pink-200 text-left shadow-sm">
+                    <h4 id="funny-title" class="text-sm md:text-base font-extrabold text-pink-500 mb-2">🙄 The Sarcastic Truth</h4>
+                    <p id="detail-funny" class="text-sm md:text-base text-indigo-900/80 italic font-medium leading-relaxed"></p>
+                </div>
+            </div>
+
+            <!-- NEW: Share to IG Button -->
+            <button id="share-btn" class="mt-6 bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white font-bold py-3 px-8 rounded-2xl shadow-md hover:shadow-lg transition-all active:scale-95 flex items-center gap-2">
+                📸 Share My Vibe
+            </button>
+        </div>
+
+        <!-- NEW: View 3: Compatibility Tester (Hidden by default) -->
+        <div id="compatibility-view" class="w-full hidden flex-col items-center pb-10">
+            <button id="back-from-compat-btn" class="self-start md:ml-4 lg:ml-0 mb-4 flex items-center gap-2 text-indigo-900 font-bold bg-white/50 px-4 py-2 rounded-xl hover:bg-white/80 transition-all">
+                <span>←</span> Back
+            </button>
+            <div class="glass-card w-full md:max-w-2xl rounded-3xl p-8 flex flex-col items-center text-center">
+                <h2 id="vibe-title" class="text-3xl font-extrabold text-pink-500 mb-2">💖 Vibe Check</h2>
+                <p id="vibe-desc" class="text-indigo-800 font-medium mb-8">Test the cosmic compatibility between two signs!</p>
+                
+                <div class="flex items-center justify-center gap-4 w-full mb-8">
+                    <select id="sign1" class="w-full p-3 rounded-xl bg-white/80 border border-pink-200 text-indigo-900 font-bold outline-none focus:ring-2 focus:ring-pink-400"></select>
+                    <span class="text-2xl">✨</span>
+                    <select id="sign2" class="w-full p-3 rounded-xl bg-white/80 border border-pink-200 text-indigo-900 font-bold outline-none focus:ring-2 focus:ring-pink-400"></select>
+                </div>
+
+                <button id="test-vibe-btn" class="bg-indigo-500 text-white font-bold py-3 px-8 rounded-2xl shadow-md hover:bg-indigo-600 transition-all active:scale-95 mb-6">
+                    Test Compatibility
+                </button>
+
+                <div id="compat-result" class="hidden w-full flex-col items-center animate-[fadeIn_0.5s_ease-out]">
+                    <div class="text-5xl mb-2" id="compat-emoji">🔥</div>
+                    <h3 class="text-2xl font-extrabold text-indigo-900 mb-1" id="compat-score">95% Match</h3>
+                    <p class="text-sm font-bold text-pink-500 uppercase tracking-widest mb-4" id="compat-title">Soulmates</p>
+                    <p class="text-indigo-800 leading-relaxed font-medium bg-white/50 p-4 rounded-xl border border-indigo-100" id="compat-desc"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW: Tarot Modal (Hidden by default) -->
+        <div id="tarot-modal" class="fixed inset-0 bg-indigo-900/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+            <div class="glass-card w-full max-w-sm rounded-3xl p-6 flex flex-col items-center text-center relative animate-[fadeIn_0.3s_ease-out]">
+                <button id="close-tarot-btn" class="absolute top-4 right-4 text-indigo-900 bg-white/50 w-8 h-8 rounded-full font-bold hover:bg-white transition-all">✕</button>
+                <h2 id="tarot-title" class="text-2xl font-extrabold text-indigo-900 mb-1 mt-4">🔮 Daily Tarot</h2>
+                <p id="tarot-desc" class="text-xs text-indigo-700 font-medium mb-6">Your cosmic message for today</p>
+                
+                <!-- Card back (clickable) -->
+                <div id="tarot-card-back" class="w-48 h-72 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 border-2 border-indigo-300 shadow-xl flex items-center justify-center cursor-pointer hover:scale-105 transition-all">
+                    <span class="text-5xl">✨</span>
+                </div>
+
+                <!-- Card face (hidden initially) -->
+                <div id="tarot-card-face" class="hidden flex-col items-center w-full">
+                    <div class="text-6xl mb-4" id="tarot-emoji">🌟</div>
+                    <h3 class="text-2xl font-extrabold text-indigo-900 mb-2" id="tarot-name">The Star</h3>
+                    <p class="text-indigo-800 text-sm leading-relaxed font-medium bg-white/50 p-4 rounded-xl" id="tarot-meaning">Meaning goes here...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        let currentLang = 'en';
+        let currentSign = null;
+
+        const translations = {
+            en: {
+                appTitle: "Horoscope", appSubtitle: "Your Monthly Stars & Magic 🌙", appDesc: "They say our destinies are written in the stars, but it was my love for you that wrote this code. I built this little universe just to make you smile. 💫", vibeBtn: "💖 Vibe Check", tarotBtn: "🔮 Daily Tarot", backStars: "<span>←</span> Back to Stars", backCompat: "<span>←</span> Back", energyTitle: "✨ This Month's Energy", aestheticTitle: "Current Aesthetic", colorTitle: "Lucky Color", numbersTitle: "Lucky Numbers", matchTitle: "Best Match (Vibe Check)", funnyTitle: "🙄 The Sarcastic Truth", shareBtn: "📸 Share My Vibe", vibeTitle: "💖 Vibe Check", vibeDesc: "Test the cosmic compatibility between two signs!", testVibeBtn: "Test Compatibility", tarotTitle: "🔮 Daily Tarot", tarotDesc: "Your cosmic message for today"
+            },
+            od: {
+                appTitle: "ରାଶିଫଳ", appSubtitle: "ଆପଣଙ୍କ ମାସିକ ତାରା ଏବଂ ଯାଦୁ 🌙", appDesc: "ସେମାନେ କୁହନ୍ତି ଆମର ଭାଗ୍ୟ ତାରାମାନଙ୍କରେ ଲେଖା ଅଛି, କିନ୍ତୁ ତୁମ ପ୍ରତି ମୋର ଭଲପାଇବା ଏହି କୋଡ୍ ଲେଖିଛି। କେବଳ ତୁମ ମୁହଁରେ ହସ ଫୁଟାଇବା ପାଇଁ ମୁଁ ଏହି ଛୋଟ ବ୍ରହ୍ମାଣ୍ଡ ତିଆରି କଲି। 💫", vibeBtn: "💖 ଅନୁକୂଳତା", tarotBtn: "🔮 ଦୈନିକ ଟାରୋଟ୍", backStars: "<span>←</span> ତାରାମାନଙ୍କୁ ଫେରନ୍ତୁ", backCompat: "<span>←</span> ଫେରନ୍ତୁ", energyTitle: "✨ ଏହି ମାସର ଶକ୍ତି", aestheticTitle: "ବର୍ତ୍ତମାନର ସୌନ୍ଦର୍ଯ୍ୟ", colorTitle: "ଶୁଭ ରଙ୍ଗ", numbersTitle: "ଶୁଭ ସଂଖ୍ୟା", matchTitle: "ସର୍ବୋତ୍ତମ ଯୋଡି", funnyTitle: "🙄 ମଜାଳିଆ ସତ୍ୟ", shareBtn: "📸 ସେୟାର କରନ୍ତୁ", vibeTitle: "💖 ଅନୁକୂଳତା", vibeDesc: "ଦୁଇଟି ରାଶି ମଧ୍ୟରେ ଥିବା ଅନୁକୂଳତା ପରୀକ୍ଷା କରନ୍ତୁ!", testVibeBtn: "ଅନୁକୂଳତା ପରୀକ୍ଷା କରନ୍ତୁ", tarotTitle: "🔮 ଦୈନିକ ଟାରୋଟ୍", tarotDesc: "ଆଜି ପାଇଁ ଆପଣଙ୍କର ବାର୍ତ୍ତା"
+            }
+        };
+
+        // Sweet, uplifting, 20-something aesthetic predictions
+        const zodiacData = [
+            { id: 'aries', name: 'Aries', name_od: 'ମେଷ', emoji: '♈', dates: 'Mar 21 - Apr 19', dates_od: 'ମାର୍ଚ୍ଚ 21 - ଏପ୍ରିଲ୍ 19', color: 'Cherry Red 🍒', color_od: 'ଚେରୀ ଲାଲ୍ 🍒', 
+              element: 'Fire 🔥', element_od: 'ଅଗ୍ନି 🔥', trait: 'Bold & Brave', trait_od: 'ସାହସୀ ଓ ନିର୍ଭୀକ', numbers: '9, 14, 21', match: 'Leo & Sagittarius 👯‍♀️', match_od: 'ସିଂହ ଓ ଧନୁ 👯‍♀️',
+              vibe: 'Red lipstick, bold playlists, spontaneous road trips.', vibe_od: 'ଲାଲ୍ ଲିପଷ୍ଟିକ୍, ବୋଲ୍ଡ ପ୍ଲେଲିଷ୍ଟ୍, ହଠାତ୍ ଯାତ୍ରା।',
+              prediction: 'This month is all about main character energy! You are glowing, and people are noticing. Trust your gut on a sudden creative urge—it might lead to something beautiful. Your ambition is at an all-time high, making it the perfect time to pitch that wild idea or start a new passion project. Just remember to take a deep breath when things get busy, and don\'t forget to drink your water. Setting healthy boundaries will protect your vibrant spark!',
+              prediction_od: 'ଏହି ମାସରେ ମେନ୍ କ୍ୟାରେକ୍ଟର ଏନର୍ଜି ରହିବ! ଆପଣ ଚମକିବେ ଏବଂ ଲୋକେ ଆପଣଙ୍କୁ ନୋଟିସ୍ କରିବେ। କୌଣସି ସୃଜନଶୀଳ କାମ ଆରମ୍ଭ କରିବା ପାଇଁ ଏହା ଏକ ଭଲ ସମୟ। ଆପଣଙ୍କ ମହତ୍ୱାକାଂକ୍ଷା ଶୀର୍ଷରେ ଅଛି। ବ୍ୟସ୍ତତା ଭିତରେ ନିଜ ପାଇଁ ସମୟ ବାହାର କରିବାକୁ ଭୁଲନ୍ତୁ ନାହିଁ।',
+              funny: "You have zero patience and think walking slowly is a personal attack. Stop starting projects you won't finish.",
+              funny_od: "ଆପଣଙ୍କ ପାଖରେ ଧୈର୍ଯ୍ୟ ବିଲ୍କୁଲ ନାହିଁ ଏବଂ କେହି ଧୀରେ ଚାଲିଲେ ଆପଣଙ୍କୁ ରାଗ ଆସେ। ଯେଉଁ କାମ ଶେଷ କରିବେନି ତାକୁ ଆରମ୍ଭ କରନ୍ତୁ ନାହିଁ।" },
+            { id: 'taurus', name: 'Taurus', name_od: 'ବୃଷ', emoji: '♉', dates: 'Apr 20 - May 20', dates_od: 'ଏପ୍ରିଲ୍ 20 - ମଇ 20', color: 'Matcha Green 🍵', color_od: 'ମାଚା ସବୁଜ 🍵', 
+              element: 'Earth 🌿', element_od: 'ପୃଥିବୀ 🌿', trait: 'Loyal & Chill', trait_od: 'ବିଶ୍ୱସ୍ତ ଓ ଶାନ୍ତ', numbers: '6, 15, 24', match: 'Virgo & Capricorn 👯‍♀️', match_od: 'କନ୍ୟା ଓ ମକର 👯‍♀️',
+              vibe: 'Silk pillowcases, iced matcha lattes, expensive candles.', vibe_od: 'ସିଲ୍କ୍ ତକିଆ, କଫି, ଦାମିକିଆ ମହମବତୀ।',
+              prediction: 'Cozy vibes only! This month brings a wave of comfort, financial clarity, and radical self-love. Treat yourself to that aesthetic coffee, buy the flowers, and prioritize your peace. You might find yourself wanting to completely redecorate your space or upgrade your skincare routine—do it! A surprise message from a friend will make your week. Lean into soft living and let the universe pamper you.',
+              prediction_od: 'କେବଳ ଆରାମ! ଏହି ମାସ ଆପଣଙ୍କୁ ଶାନ୍ତି ଏବଂ ଆତ୍ମ-ପ୍ରେମ ଦେବ। ନିଜର ଯତ୍ନ ନିଅନ୍ତୁ, ସୁନ୍ଦର କଫି ପିଅନ୍ତୁ। ନିଜ ସ୍ଥାନକୁ ସଜାଇବା କିମ୍ବା ସ୍କିନକେୟାର୍ ବଦଳାଇବାକୁ ଇଚ୍ଛା ହୋଇପାରେ। ଜଣେ ସାଙ୍ଗଙ୍କଠାରୁ ଆସିଥିବା ସରପ୍ରାଇଜ୍ ଆପଣଙ୍କୁ ଖୁସି କରିବ।',
+              funny: "Your favorite hobby is canceling plans to stay in bed. You will literally fight someone over the last slice of pizza.",
+              funny_od: "ବିଛଣାରେ ଶୋଇବା ପାଇଁ ପ୍ଲାନ୍ କ୍ୟାନ୍ସଲ୍ କରିବା ଆପଣଙ୍କର ପ୍ରିୟ କାମ। ଶେଷ ପିଜା ଖଣ୍ଡ ପାଇଁ ଆପଣ କାହା ସହିତ ବି ଝଗଡ଼ା କରିପାରିବେ।" },
+            { id: 'gemini', name: 'Gemini', name_od: 'ମିଥୁନ', emoji: '♊', dates: 'May 21 - Jun 20', dates_od: 'ମଇ 21 - ଜୁନ୍ 20', color: 'Lavender 💜', color_od: 'ଲାଭେଣ୍ଡର 💜', 
+              element: 'Air 💨', element_od: 'ବାୟୁ 💨', trait: 'Witty & Fun', trait_od: 'ଚତୁର ଓ ମଜାଳିଆ', numbers: '5, 12, 23', match: 'Libra & Aquarius 👯‍♀️', match_od: 'ତୁଳା ଓ କୁମ୍ଭ 👯‍♀️',
+              vibe: 'Fast text replies, neon lights, 3 AM deep talks.', vibe_od: 'ତୁରନ୍ତ ମେସେଜ୍ ରିପ୍ଲାଏ, ନିଅନ୍ ଲାଇଟ୍, ରାତି ଅଧରେ କଥା।',
+              prediction: 'Your social battery is fully charged! You are going to be the life of the party and a magnet for fun, serendipitous opportunities. A random conversation could spark a massive wave of inspiration, so keep your mind open. Just make sure to schedule at least one night in with a good face mask to recharge. You don\'t have to be everywhere at once to be relevant, babe.',
+              prediction_od: 'ଆପଣଙ୍କ ସାମାଜିକ ବ୍ୟାଟେରୀ ଫୁଲ୍ ଚାର୍ଜ୍! ଆପଣ ସବୁଠି ଆକର୍ଷଣର କେନ୍ଦ୍ରବିନ୍ଦୁ ହେବେ ଏବଂ ଅନେକ ନୂଆ ସୁଯୋଗ ପାଇବେ। କିନ୍ତୁ ବିଶ୍ରାମ ନେବା ପାଇଁ ମଧ୍ୟ ସମୟ ବାହାର କରନ୍ତୁ। ସବୁଠି ରହିବା ଜରୁରୀ ନୁହେଁ।',
+              funny: "You change your personality based on who you are talking to. Please text back, it's been 3 business days.",
+              funny_od: "କାହା ସହ କଥା ହେଉଛନ୍ତି ତାହା ଦେଖି ଆପଣ ନିଜ ସ୍ୱଭାବ ବଦଳାନ୍ତି। ଦୟାକରି ମେସେଜର ରିପ୍ଲାଏ ଦିଅନ୍ତୁ, ୩ ଦିନ ବିତିଗଲାଣି।" },
+            { id: 'cancer', name: 'Cancer', name_od: 'କର୍କଟ', emoji: '♋', dates: 'Jun 21 - Jul 22', dates_od: 'ଜୁନ୍ 21 - ଜୁଲାଇ 22', color: 'Pearl White 🤍', color_od: 'ମୁକ୍ତା ଧଳା 🤍', 
+              element: 'Water 💧', element_od: 'ଜଳ 💧', trait: 'Sweet & Caring', trait_od: 'ମଧୁର ଓ ଯତ୍ନଶୀଳ', numbers: '2, 7, 18', match: 'Scorpio & Pisces 👯‍♀️', match_od: 'ବିଛା ଓ ମୀନ 👯‍♀️',
+              vibe: 'Oversized sweaters, polaroid pictures, emotional movie nights.', vibe_od: 'ବଡ଼ ସ୍ୱେଟର୍, ଫଟୋ, ଇମୋସନାଲ୍ ସିନେମା ରାତି।',
+              prediction: 'You are manifesting your dreams right now. Your intuition is sharper than ever, so listen to it! It is the perfect time to journal, organize your space, and surround yourself with things that bring you pure joy. Emotionally, you are stepping into a beautiful era of healing. A deep, late-night heart-to-heart with someone close will remind you exactly why you are so loved. Protect your peace and stay in your soft era.',
+              prediction_od: 'ଆପଣ ନିଜ ସ୍ୱପ୍ନ ପୂରଣ କରୁଛନ୍ତି। ଆପଣଙ୍କ ଅନ୍ତର୍ଜ୍ଞାନ ବହୁତ ତୀକ୍ଷ୍ଣ ଅଛି! ଏହା ଆତ୍ମ-ନିରୀକ୍ଷଣ ଏବଂ ଘରକୁ ସଜାଇବାର ଉପଯୁକ୍ତ ସମୟ। ଆପଣ ଏକ ସୁନ୍ଦର ଭାବନାତ୍ମକ ସୁସ୍ଥତା ଆଡ଼କୁ ଅଗ୍ରସର ହେଉଛନ୍ତି।',
+              funny: "You cry when you are mad, happy, or when you see a cute dog. Your mood swings need their own steering wheel.",
+              funny_od: "ଆପଣ ରାଗିଲେ, ଖୁସି ହେଲେ କିମ୍ବା କୁକୁର ଛୁଆ ଦେଖିଲେ କାନ୍ଦନ୍ତି। ଆପଣଙ୍କ ମୁଡ୍ ବଦଳିବାର କୌଣସି ଠିକଣା ନାହିଁ।" },
+            { id: 'leo', name: 'Leo', name_od: 'ସିଂହ', emoji: '♌', dates: 'Jul 23 - Aug 22', dates_od: 'ଜୁଲାଇ 23 - ଅଗଷ୍ଟ 22', color: 'Gold ✨', color_od: 'ସୁନା ✨', 
+              element: 'Fire 🔥', element_od: 'ଅଗ୍ନି 🔥', trait: 'Fierce & Fab', trait_od: 'ତେଜସ୍ୱୀ ଓ ଆକର୍ଷଣୀୟ', numbers: '1, 10, 28', match: 'Aries & Sagittarius 👯‍♀️', match_od: 'ମେଷ ଓ ଧନୁ 👯‍♀️',
+              vibe: 'Golden hour selfies, statement jewelry, VIP energy.', vibe_od: 'ଗୋଲ୍ଡେନ୍ ଆୱାର୍ ସେଲଫି, ଆକର୍ଷଣୀୟ ଗହଣା, VIP ଏନର୍ଜି।',
+              prediction: 'Time to shine, gorgeous! The stars are aligning to bring you a massive boost of confidence and creative recognition. Don\'t shy away from compliments—you earned them. You might feel called to change up your look or post that fire outfit pic you\'ve been hoarding. A romantic or deeply aesthetic moment is waiting for you towards the end of the month. Keep your heart open and ignore any minor drama.',
+              prediction_od: 'ଏହା ଆପଣଙ୍କ ଚମକିବାର ସମୟ! ତାରାମାନେ ଆପଣଙ୍କ ଆତ୍ମବିଶ୍ୱାସ ଏବଂ ସୃଜନଶୀଳତାକୁ ବଢାଇବେ। ପ୍ରଶଂସାକୁ ଖୁସିରେ ଗ୍ରହଣ କରନ୍ତୁ। ନିଜ ଲୁକ୍ ବଦଳାଇବାକୁ କିମ୍ବା ସୁନ୍ଦର ଫଟୋ ପୋଷ୍ଟ କରିବାକୁ ଇଚ୍ଛା ହେବ। ଏକ ରୋମାଣ୍ଟିକ୍ ମୁହୂର୍ତ୍ତ ଆପଣଙ୍କୁ ଅପେକ୍ଷା କରିଛି।',
+              funny: "You pretend you don't care about attention, but you check your Instagram story views every 5 minutes.",
+              funny_od: "ଆପଣ ଦେଖାନ୍ତି ଯେ ଆପଣଙ୍କୁ ଲୋକଙ୍କ ଧ୍ୟାନ ଦରକାର ନାହିଁ, କିନ୍ତୁ ପ୍ରତି ୫ ମିନିଟରେ ଇନଷ୍ଟାଗ୍ରାମ୍ ଷ୍ଟୋରୀ ଭ୍ୟୁ ଚେକ୍ କରନ୍ତି।" },
+            { id: 'virgo', name: 'Virgo', name_od: 'କନ୍ୟା', emoji: '♍', dates: 'Aug 23 - Sep 22', dates_od: 'ଅଗଷ୍ଟ 23 - ସେପ୍ଟେମ୍ବର 22', color: 'Soft Peach 🍑', color_od: 'ନରମ ପିଚ୍ 🍑', 
+              element: 'Earth 🌿', element_od: 'ପୃଥିବୀ 🌿', trait: 'Smart & Neat', trait_od: 'ବୁଦ୍ଧିମାନ ଓ ପରିଷ୍କାର', numbers: '5, 14, 23', match: 'Taurus & Capricorn 👯‍♀️', match_od: 'ବୃଷ ଓ ମକର 👯‍♀️',
+              vibe: 'Clean aesthetics, planner stickers, iced coffee in a glass cup.', vibe_od: 'ପରିଷ୍କାର ପରିବେଶ, ପ୍ଲାନର୍, ଗ୍ଲାସ୍ କପ୍‌ରେ କଫି।',
+              prediction: 'Everything is falling into place. You\'ve been working hard, and now you get to see the aesthetic results. Treat yourself to a little shopping trip or a new book. The universe is asking you to let go of perfectionism right now and just enjoy the messy, beautiful process of growing. A new health or wellness routine you start this week is actually going to stick. You deserve all the good things coming your way.',
+              prediction_od: 'ସବୁକିଛି ଠିକ୍ ସ୍ଥାନରେ ପଡୁଛି। ଆପଣ କଠିନ ପରିଶ୍ରମ କରିଛନ୍ତି ଏବଂ ବର୍ତ୍ତମାନ ତାର ସୁନ୍ଦର ଫଳ ପାଇବେ। ନିଜକୁ କିଛି ଉପହାର ଦିଅନ୍ତୁ। ନିଖୁଣତା ଛାଡି ବଢିବାର ସୁନ୍ଦର ପ୍ରକ୍ରିୟାକୁ ଉପଭୋଗ କରନ୍ତୁ। ଏକ ନୂଆ ସ୍ୱାସ୍ଥ୍ୟ ରୁଟିନ୍ ଆରମ୍ଭ କରନ୍ତୁ।',
+              funny: "You are silently judging everyone's grammar. You literally overthink your overthinking.",
+              funny_od: "ଆପଣ ଚୁପଚାପ୍ ସମସ୍ତଙ୍କ ବ୍ୟାକରଣ ଭୁଲ୍ ଧରନ୍ତି। ଆପଣ ଅତ୍ୟଧିକ ଚିନ୍ତା କରିବା ବିଷୟରେ ମଧ୍ୟ ଅତ୍ୟଧିକ ଚିନ୍ତା କରନ୍ତି।" },
+            { id: 'libra', name: 'Libra', name_od: 'ତୁଳା', emoji: '♎', dates: 'Sep 23 - Oct 22', dates_od: 'ସେପ୍ଟେମ୍ବର 23 - ଅକ୍ଟୋବର 22', color: 'Baby Pink 🎀', color_od: 'ବେବି ପିଙ୍କ୍ 🎀', 
+              element: 'Air 💨', element_od: 'ବାୟୁ 💨', trait: 'Charming & Fair', trait_od: 'ଆକର୍ଷଣୀୟ ଓ ନ୍ୟାୟପ୍ରିୟ', numbers: '6, 15, 27', match: 'Gemini & Aquarius 👯‍♀️', match_od: 'ମିଥୁନ ଓ କୁମ୍ଭ 👯‍♀️',
+              vibe: 'Glossy lips, matching sets, perfectly curated Pinterest boards.', vibe_od: 'ଗ୍ଲସି ଲିପ୍ସ୍, ମ୍ୟାଚିଂ ଡ୍ରେସ୍, ସୁନ୍ଦର ପିଣ୍ଟରେଷ୍ଟ୍ ବୋର୍ଡ।',
+              prediction: 'Love, harmony, and impeccable aesthetics are surrounding you. Whether it\'s romantic love, a creative breakthrough, or just deep appreciation for your besties, your heart is incredibly full. You might feel super inspired to curate a new Pinterest board or revamp your wardrobe. Focus on balancing your busy life with some much-needed pampering. Remember: saying "no" to things that drain you is the ultimate form of self-care.',
+              prediction_od: 'ଆପଣଙ୍କ ଚାରିପାଖରେ ପ୍ରେମ ଏବଂ ଶାନ୍ତି ଅଛି। ପ୍ରେମ ହେଉ କିମ୍ବା ବନ୍ଧୁତା, ଆପଣଙ୍କ ହୃଦୟ ପୂର୍ଣ୍ଣ ଅଛି। ଏକ ନୂଆ ୱାର୍ଡରୋବ୍ ସଜାଇବାକୁ ପ୍ରେରଣା ମିଳିପାରେ। ବ୍ୟସ୍ତବହୁଳ ଜୀବନ ଏବଂ ନିଜର ଯତ୍ନ ମଧ୍ୟରେ ସନ୍ତୁଳନ ରକ୍ଷା କରନ୍ତୁ।',
+              funny: "You can't make a simple decision to save your life. 'Whatever you want' is your default answer to everything.",
+              funny_od: "ଆପଣ କୌଣସି ନିଷ୍ପତ୍ତି ନେଇପାରନ୍ତି ନାହିଁ। 'ଯାହା ତୁମର ଇଚ୍ଛା' ହେଉଛି ସବୁ କଥାରେ ଆପଣଙ୍କ ଉତ୍ତର।" },
+            { id: 'scorpio', name: 'Scorpio', name_od: 'ବିଛା', emoji: '♏', dates: 'Oct 23 - Nov 21', dates_od: 'ଅକ୍ଟୋବର 23 - ନଭେମ୍ବର 21', color: 'Deep Burgundy 🍷', color_od: 'ଗାଢ ବର୍ଗଣ୍ଡି 🍷', 
+              element: 'Water 💧', element_od: 'ଜଳ 💧', trait: 'Deep & Mystic', trait_od: 'ଗଭୀର ଓ ରହସ୍ୟମୟ', numbers: '9, 18, 27', match: 'Cancer & Pisces 👯‍♀️', match_od: 'କର୍କଟ ଓ ମୀନ 👯‍♀️',
+              vibe: 'Dark academia, mysterious playlists, leather jackets.', vibe_od: 'ଡାର୍କ ଏକାଡେମିଆ, ରହସ୍ୟମୟ ପ୍ଲେଲିଷ୍ଟ୍, ଲେଦର୍ ଜ୍ୟାକେଟ୍।',
+              prediction: 'You are going through a beautiful, intense transformation. Let go of what isn\'t serving your vibe anymore. A mysterious but incredibly exciting opportunity will pop up—say yes to the adventure! Your magnetic energy is off the charts right now, drawing in people who are absolutely fascinated by your depth. Take some time for shadow work or late-night journaling to clear your mind. A massive glow-up is happening from the inside out.',
+              prediction_od: 'ଆପଣ ଏକ ଗଭୀର ପରିବର୍ତ୍ତନ ଦେଇ ଗତି କରୁଛନ୍ତି। ଯାହା ଆପଣଙ୍କୁ ଖୁସି ଦେଉନାହିଁ ତାହାକୁ ଛାଡି ଦିଅନ୍ତୁ। ଏକ ରହସ୍ୟମୟ ଏବଂ ରୋମାଞ୍ଚକର ସୁଯୋଗ ଆସିବ! ଆପଣଙ୍କ ଶକ୍ତି ଏବେ ଖୁବ୍ ଆକର୍ଷଣୀୟ ଅଟେ।',
+              funny: "You forgive, but you definitely screenshot and save the evidence in a folder for 10 years just in case.",
+              funny_od: "ଆପଣ କ୍ଷମା କରିଦିଅନ୍ତି, କିନ୍ତୁ ପ୍ରମାଣ ପାଇଁ ସ୍କ୍ରିନସଟ୍ ନେଇ ୧୦ ବର୍ଷ ପର୍ଯ୍ୟନ୍ତ ସାଇତି ରଖନ୍ତି।" },
+            { id: 'sagittarius', name: 'Sagittarius', name_od: 'ଧନୁ', emoji: '♐', dates: 'Nov 22 - Dec 21', dates_od: 'ନଭେମ୍ବର 22 - ଡିସେମ୍ବର 21', color: 'Sky Blue 🦋', color_od: 'ଆକାଶ ନୀଳ 🦋', 
+              element: 'Fire 🔥', element_od: 'ଅଗ୍ନି 🔥', trait: 'Wild & Free', trait_od: 'ମୁକ୍ତ ଓ ସ୍ୱାଧୀନ', numbers: '3, 12, 21', match: 'Aries & Leo 👯‍♀️', match_od: 'ମେଷ ଓ ସିଂହ 👯‍♀️',
+              vibe: 'Passport stamps, messy hair, laughing a little too loud.', vibe_od: 'ପାସପୋର୍ଟ ଷ୍ଟାମ୍ପ୍, ମୁକୁଳା କେଶ, ଜୋରରେ ହସିବା।',
+              prediction: 'Wanderlust is calling! Even if you can\'t travel far, explore a new cute cafe, a hidden bookstore, or a different neighborhood. Your optimistic energy is wildly contagious right now, and you\'re going to attract some amazing new connections who match your freak. You might suddenly feel the urge to learn a completely new skill or dive into a philosophical rabbit hole. Embrace the spontaneity and let the universe surprise you.',
+              prediction_od: 'ବୁଲିବାକୁ ଯିବାର ସମୟ ଆସିଛି! ଦୂରକୁ ନଗଲେ ବି ପାଖରେ ଥିବା ଏକ ନୂଆ କାଫେ ବୁଲି ଆସନ୍ତୁ। ଆପଣଙ୍କ ସକରାତ୍ମକ ଶକ୍ତି ନୂଆ ସମ୍ପର୍କ ଯୋଡିବ। ଏକ ନୂଆ କୌଶଳ ଶିଖିବାକୁ ଇଚ୍ଛା ହୋଇପାରେ। ସର୍ବଦା ନୂତନତାକୁ ଆପଣାନ୍ତୁ।',
+              funny: "You commit to plans when you are happy, and severely regret them when the actual day arrives.",
+              funny_od: "ଖୁସି ଥିବା ବେଳେ ଆପଣ ପ୍ଲାନ୍ କରିଦିଅନ୍ତି, କିନ୍ତୁ ସେହି ଦିନ ଆସିଲେ ବହୁତ ପଶ୍ଚାତ୍ତାପ କରନ୍ତି।" },
+            { id: 'capricorn', name: 'Capricorn', name_od: 'ମକର', emoji: '♑', dates: 'Dec 22 - Jan 19', dates_od: 'ଡିସେମ୍ବର 22 - ଜାନୁଆରୀ 19', color: 'Oatmeal 🤎', color_od: 'ଓଟମିଲ୍ 🤎', 
+              element: 'Earth 🌿', element_od: 'ପୃଥିବୀ 🌿', trait: 'Driven & Boss', trait_od: 'କର୍ମଠ ଓ ଦୃଢ଼', numbers: '4, 13, 22', match: 'Taurus & Virgo 👯‍♀️', match_od: 'ବୃଷ ଓ କନ୍ୟା 👯‍♀️',
+              vibe: 'Minimalist chic, structured blazers, ticking off to-do lists.', vibe_od: 'ମିନିମାଲିଷ୍ଟ୍ ଲୁକ୍, ବ୍ଲେଜର୍, ଟୁ-ଡୁ ଲିଷ୍ଟ୍।',
+              prediction: 'Boss babe mode is fully activated. You are checking off goals left and right, and people in charge are definitely noticing your hustle. But don\'t forget that resting is highly productive too! Plan a cozy movie night with your favorite snacks to reward yourself. A sudden financial win or career clarity is on the horizon. Celebrate your small victories and allow yourself to be proud of the empire you are building.',
+              prediction_od: 'ଆପଣଙ୍କ ବସ୍-ମୋଡ୍ ଅନ୍ ଅଛି! ଆପଣ ନିଜ ଲକ୍ଷ୍ୟଗୁଡ଼ିକୁ ପୂରଣ କରୁଛନ୍ତି। କିନ୍ତୁ ମନେରଖନ୍ତୁ ବିଶ୍ରାମ ମଧ୍ୟ ଜରୁରୀ। ନିଜର ପ୍ରିୟ ଖାଦ୍ୟ ସହିତ ଏକ ସୁନ୍ଦର ଚଳଚ୍ଚିତ୍ର ଦେଖିବାକୁ ଯୋଜନା କରନ୍ତୁ। ଏକ ଆର୍ଥିକ ଲାଭ ହେବାର ସମ୍ଭାବନା ଅଛି।',
+              funny: "You treat emotions like a math problem. Scheduling fun into a spreadsheet is your love language.",
+              funny_od: "ଆପଣ ଭାବନାକୁ ଅଙ୍କ କଷିବା ପରି ଭାବନ୍ତି। ମଜା କରିବାକୁ ମଧ୍ୟ ଆପଣ ଏକ ଟାଇମ୍-ଟେବୁଲ୍ ରେ ରଖନ୍ତି।" },
+            { id: 'aquarius', name: 'Aquarius', name_od: 'କୁମ୍ଭ', emoji: '♒', dates: 'Jan 20 - Feb 18', dates_od: 'ଜାନୁଆରୀ 20 - ଫେବୃଆରୀ 18', color: 'Holographic 💿', color_od: 'ହୋଲୋଗ୍ରାଫିକ୍ 💿', 
+              element: 'Air 💨', element_od: 'ବାୟୁ 💨', trait: 'Unique & Smart', trait_od: 'ଅନନ୍ୟ ଓ ବୁଦ୍ଧିମାନ', numbers: '7, 16, 25', match: 'Gemini & Libra 👯‍♀️', match_od: 'ମିଥୁନ ଓ ତୁଳା 👯‍♀️',
+              vibe: 'Indie music, quirky accessories, staring at the stars.', vibe_od: 'ଇଣ୍ଡି ସଙ୍ଗୀତ, ଅଦ୍ଭୁତ ଜିନିଷ, ତାରା ଦେଖିବା।',
+              prediction: 'Your unique ideas are pure gold right now. Embrace your quirks and let your visionary creativity run wild. Someone admires your authentic, slightly eccentric style way more than you know. You might find your "people" this month—a community or group chat that totally gets your weird niche interests. Keep being your magical, unconventional self, and don\'t let anyone dim your holographic shine.',
+              prediction_od: 'ଆପଣଙ୍କ ଅନନ୍ୟ ବିଚାରଗୁଡ଼ିକ ଏବେ ବହୁତ ମୂଲ୍ୟବାନ। ଆପଣଙ୍କ ସୃଜନଶୀଳତାକୁ ବ୍ୟବହାର କରନ୍ତୁ। କେହି ଜଣେ ଆପଣଙ୍କ ଶୈଳୀକୁ ବହୁତ ପସନ୍ଦ କରନ୍ତି। ଏହି ମାସରେ ଆପଣ ନିଜ ପସନ୍ଦର ଲୋକଙ୍କୁ ଭେଟିପାରନ୍ତି।',
+              funny: "You have a God complex but also forget to drink water. You ghost people because 'you needed space'.",
+              funny_od: "ଆପଣ ନିଜକୁ ସବୁଠୁ ବୁଦ୍ଧିମାନ ଭାବନ୍ତି କିନ୍ତୁ ପାଣି ପିଇବାକୁ ଭୁଲିଯାଆନ୍ତି। 'ସ୍ପେସ୍ ଦରକାର' କହି ଲୋକଙ୍କୁ ଇଗ୍ନୋର୍ କରନ୍ତି।" },
+            { id: 'pisces', name: 'Pisces', name_od: 'ମୀନ', emoji: '♓', dates: 'Feb 19 - Mar 20', dates_od: 'ଫେବୃଆରୀ 19 - ମାର୍ଚ୍ଚ 20', color: 'Seafoam 🌊', color_od: 'ସିଫୋମ୍ 🌊', 
+              element: 'Water 💧', element_od: 'ଜଳ 💧', trait: 'Dreamy & Soft', trait_od: 'ସ୍ୱପ୍ନମୟ ଓ କୋମଳ', numbers: '3, 11, 24', match: 'Cancer & Scorpio 👯‍♀️', match_od: 'କର୍କଟ ଓ ବିଛା 👯‍♀️',
+              vibe: 'Fairy lights, watercolor painting, romanticizing everything.', vibe_od: 'ଫେୟାରୀ ଲାଇଟ୍, ପେଣ୍ଟିଂ, ସବୁକିଛି ରୋମାଣ୍ଟିକ୍ ଭାବିବା।',
+              prediction: 'You are in your ultimate dreamy, romantic era. Allow yourself to daydream, paint, write, or just romanticize your daily commute. Your empathy is your absolute superpower this month, bringing you profoundly closer to the people who truly matter to your heart. Just be careful not to absorb other people\'s stress! Set up an energetic shield, put on your favorite lo-fi playlist, and float through the month in your own beautiful bubble.',
+              prediction_od: 'ଆପଣ ଏକ ସ୍ୱପ୍ନମୟ ଏବଂ ରୋମାଣ୍ଟିକ୍ ସମୟ ଦେଇ ଗତି କରୁଛନ୍ତି। ସ୍ୱପ୍ନ ଦେଖନ୍ତୁ ଏବଂ କିଛି ନୂଆ ସୃଷ୍ଟି କରନ୍ତୁ। ଆପଣଙ୍କ ସମ୍ବେଦନଶୀଳତା ଆପଣଙ୍କୁ ପ୍ରିୟଜନଙ୍କ ପାଖକୁ ଆହୁରି ନେଇଯିବ। ଅନ୍ୟର ଚିନ୍ତାକୁ ନିଜ ଉପରେ ପକାନ୍ତୁ ନାହିଁ।',
+              funny: "You live in a fantasy world. You probably fell in love with a fictional character again today.",
+              funny_od: "ଆପଣ ସ୍ୱପ୍ନ ଦୁନିଆରେ ବଞ୍ଚନ୍ତି। ଆଜି ବି ଆପଣ ବୋଧହୁଏ କୌଣସି କାଳ୍ପନିକ ଚରିତ୍ର ପ୍ରେମରେ ପଡିଥିବେ।" }
+        ];
+
+        // DOM Elements
+        const gridView = document.getElementById('grid-view');
+        const detailView = document.getElementById('detail-view');
+        const backBtn = document.getElementById('back-btn');
+        const featureButtons = document.getElementById('feature-buttons');
+
+        // Dynamic Text Elements
+        const appTitle = document.getElementById('app-title');
+        const appSubtitle = document.getElementById('app-subtitle');
+        const appDesc = document.getElementById('app-desc');
+        const vibeCheckBtn = document.getElementById('vibe-check-btn');
+        const tarotBtn = document.getElementById('tarot-btn');
+
+        // Detail Elements
+        const detailIcon = document.getElementById('detail-icon');
+        const detailName = document.getElementById('detail-name');
+        const detailDates = document.getElementById('detail-dates');
+        const detailPrediction = document.getElementById('detail-prediction');
+        const detailVibe = document.getElementById('detail-vibe');
+        const detailColor = document.getElementById('detail-color');
+        const detailNumbers = document.getElementById('detail-numbers');
+        const detailMatch = document.getElementById('detail-match');
+        const detailFunny = document.getElementById('detail-funny');
+        const energyTitle = document.getElementById('energy-title');
+        const aestheticTitle = document.getElementById('aesthetic-title');
+        const colorTitle = document.getElementById('color-title');
+        const numbersTitle = document.getElementById('numbers-title');
+        const matchTitle = document.getElementById('match-title');
+        const funnyTitle = document.getElementById('funny-title');
+
+        // NEW DOM Elements for Added Features
+        const captureArea = document.getElementById('capture-area');
+        const shareBtn = document.getElementById('share-btn');
+        
+        const langToggleBtn = document.getElementById('lang-toggle');
+        const musicToggleBtn = document.getElementById('music-toggle');
+        const bgMusic = document.getElementById('bg-music');
+        
+        const compatibilityView = document.getElementById('compatibility-view');
+        const backFromCompatBtn = document.getElementById('back-from-compat-btn');
+        const sign1Select = document.getElementById('sign1');
+        const sign2Select = document.getElementById('sign2');
+        const testVibeBtn = document.getElementById('test-vibe-btn');
+        const compatResult = document.getElementById('compat-result');
+        const compatScore = document.getElementById('compat-score');
+        const compatTitle = document.getElementById('compat-title');
+        const compatDesc = document.getElementById('compat-desc');
+        const compatEmoji = document.getElementById('compat-emoji');
+        const vibeTitle = document.getElementById('vibe-title');
+        const vibeDesc = document.getElementById('vibe-desc');
+
+        const tarotModal = document.getElementById('tarot-modal');
+        const closeTarotBtn = document.getElementById('close-tarot-btn');
+        const tarotCardBack = document.getElementById('tarot-card-back');
+        const tarotCardFace = document.getElementById('tarot-card-face');
+        const tarotEmoji = document.getElementById('tarot-emoji');
+        const tarotName = document.getElementById('tarot-name');
+        const tarotMeaning = document.getElementById('tarot-meaning');
+        const tarotTitle = document.getElementById('tarot-title');
+        const tarotDesc = document.getElementById('tarot-desc');
+
+        // Language Update Logic
+        function updateLanguage() {
+            const t = translations[currentLang];
+            
+            appTitle.innerHTML = `<span class="animate-float" style="animation-delay: 0s;">✨</span> ${t.appTitle} <span class="animate-float" style="animation-delay: 1s;">✨</span>`;
+            appSubtitle.textContent = t.appSubtitle;
+            appDesc.textContent = t.appDesc;
+            vibeCheckBtn.innerHTML = t.vibeBtn;
+            tarotBtn.innerHTML = t.tarotBtn;
+            backBtn.innerHTML = t.backStars;
+            backFromCompatBtn.innerHTML = t.backCompat;
+            energyTitle.textContent = t.energyTitle;
+            aestheticTitle.textContent = t.aestheticTitle;
+            colorTitle.textContent = t.colorTitle;
+            numbersTitle.textContent = t.numbersTitle;
+            matchTitle.textContent = t.matchTitle;
+            funnyTitle.textContent = t.funnyTitle;
+            shareBtn.innerHTML = t.shareBtn;
+            vibeTitle.textContent = t.vibeTitle;
+            vibeDesc.textContent = t.vibeDesc;
+            testVibeBtn.textContent = t.testVibeBtn;
+            tarotTitle.textContent = t.tarotTitle;
+            tarotDesc.textContent = t.tarotDesc;
+
+            // Re-render views
+            gridView.innerHTML = '';
+            renderGrid();
+            
+            sign1Select.innerHTML = '';
+            sign2Select.innerHTML = '';
+            initCompatibility();
+
+            if (!detailView.classList.contains('hidden') && currentSign) {
+                showPrediction(currentSign);
+            }
+            
+            compatResult.classList.add('hidden');
+            tarotCardBack.classList.remove('hidden');
+            tarotCardFace.classList.add('hidden');
+        }
+
+        langToggleBtn.addEventListener('click', () => {
+            currentLang = currentLang === 'en' ? 'od' : 'en';
+            updateLanguage();
+            confetti({ particleCount: 20, spread: 50, origin: { y: 0.1, x: 0.95 }, colors: ['#ffffff', '#ffb7b2'] });
+        });
+
+        // Theme Toggle Logic
+        const themeToggleBtn = document.getElementById('theme-toggle');
+        const aestheticThemes = [
+            'linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%)', // Default Dreamy
+            'linear-gradient(135deg, #fbc2eb 0%, #a6c1ee 100%)', // Cotton Candy
+            'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)', // Peachy Sunset
+            'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)', // Winter Sky
+            'linear-gradient(135deg, #fdcbf1 0%, #fdcbf1 1%, #e6dee9 100%)' // Rose Water
+        ];
+        let currentThemeIndex = 0;
+
+        themeToggleBtn.addEventListener('click', () => {
+            currentThemeIndex = (currentThemeIndex + 1) % aestheticThemes.length;
+            document.body.style.background = aestheticThemes[currentThemeIndex];
+            
+            // Tiny confetti pop from the button's corner
+            confetti({
+                particleCount: 20,
+                spread: 50,
+                origin: { y: 0.1, x: 0.95 },
+                colors: ['#ffffff', '#ffb7b2', '#e0c3fc']
+            });
+        });
+
+        // 🎵 Feature 7: Music Logic
+        let isMusicPlaying = false;
+        bgMusic.volume = 0.3; // keep it soft and aesthetic
+
+        musicToggleBtn.addEventListener('click', () => {
+            if (isMusicPlaying) {
+                bgMusic.pause();
+                musicToggleBtn.textContent = '🔇';
+            } else {
+                bgMusic.play().catch(e => console.log("Audio play failed:", e));
+                musicToggleBtn.textContent = '🎵';
+                // Little magical sparkle when music turns on
+                confetti({ particleCount: 15, spread: 30, origin: { y: 0.1, x: 0.9 }, colors: ['#a1c4fd', '#c2e9fb'] });
+            }
+            isMusicPlaying = !isMusicPlaying;
+        });
+
+        // ⭐ Feature 6: Favorites Logic
+        window.toggleFavorite = function(id, event) {
+            event.stopPropagation(); // prevent opening the card while favoriting
+            let favorite = localStorage.getItem('favSign');
+            if (favorite === id) {
+                localStorage.removeItem('favSign');
+            } else {
+                localStorage.setItem('favSign', id);
+                // Mini confetti for saving favorite
+                const rect = event.target.getBoundingClientRect();
+                const x = (rect.left + rect.width / 2) / window.innerWidth;
+                const y = (rect.top + rect.height / 2) / window.innerHeight;
+                confetti({ particleCount: 20, spread: 40, origin: { x, y }, colors: ['#ffb7b2', '#ffecd2'] });
+            }
+            gridView.innerHTML = '';
+            renderGrid();
+        };
+
+        // Render the Grid
+        function renderGrid() {
+            const favSign = localStorage.getItem('favSign');
+
+            zodiacData.forEach((sign, index) => {
+                const card = document.createElement('div');
+                const isFav = favSign === sign.id;
+
+                // Added staggered animation delay & relative positioning to hold the favorite star
+                card.className = `glass-card zodiac-card rounded-2xl p-4 flex flex-col items-center justify-center cursor-pointer text-center fade-in relative ${isFav ? 'border-2 border-pink-400 shadow-[0_0_15px_rgba(244,114,182,0.5)]' : ''}`;
+                card.style.animationDelay = `${index * 0.05}s`;
+
+                const name = currentLang === 'en' ? sign.name : sign.name_od;
+                const element = currentLang === 'en' ? sign.element : sign.element_od;
+                const dates = currentLang === 'en' ? sign.dates : sign.dates_od;
+                const trait = currentLang === 'en' ? sign.trait : sign.trait_od;
+                const favText = currentLang === 'en' ? 'YOUR SIGN' : 'ଆପଣଙ୍କ ରାଶି';
+
+                card.innerHTML = `
+                    <button class="absolute top-2 right-2 text-lg hover:scale-125 transition-all z-20" onclick="toggleFavorite('${sign.id}', event)">
+                        ${isFav ? '💖' : '🤍'}
+                    </button>
+                    ${isFav ? `<span class="absolute -top-3 bg-pink-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow-md z-20">${favText}</span>` : ''}
+                    <div class="text-4xl mb-2 drop-shadow-md mt-2">${sign.emoji}</div>
+                    <h3 class="font-bold text-indigo-900">${name}</h3>
+                    <p class="text-[9px] font-bold text-pink-500 uppercase mt-1 tracking-wider">${element}</p>
+                    <p class="text-[10px] font-semibold text-indigo-500 uppercase mt-0.5">${dates}</p>
+                    <p class="text-[11px] font-medium text-indigo-800/80 mt-1.5 italic bg-white/40 px-2 py-0.5 rounded-full">${trait}</p>
+                `;
+                
+                card.addEventListener('click', () => showPrediction(sign));
+                gridView.appendChild(card);
+            });
+        }
+
+        // Show Prediction Details
+        function showPrediction(sign) {
+            currentSign = sign;
+            // Little magical star burst effect on click
+            confetti({
+                particleCount: 40,
+                spread: 60,
+                origin: { y: 0.8 },
+                colors: ['#e0c3fc', '#8ec5fc', '#ffffff', '#ffb7b2'],
+                disableForReducedMotion: true
+            });
+
+            // Populate static data
+            detailIcon.textContent = sign.emoji;
+            detailName.textContent = currentLang === 'en' ? sign.name : sign.name_od;
+            detailDates.textContent = currentLang === 'en' ? sign.dates : sign.dates_od;
+            detailPrediction.textContent = currentLang === 'en' ? sign.prediction : sign.prediction_od;
+            detailVibe.textContent = currentLang === 'en' ? sign.vibe : sign.vibe_od;
+            detailColor.textContent = currentLang === 'en' ? sign.color : sign.color_od;
+            detailNumbers.textContent = sign.numbers;
+            detailMatch.textContent = currentLang === 'en' ? sign.match : sign.match_od;
+            detailFunny.textContent = currentLang === 'en' ? sign.funny : sign.funny_od;
+
+            // Switch views immediately
+            featureButtons.classList.add('hidden');
+            gridView.classList.add('hidden');
+            detailView.classList.remove('hidden');
+            detailView.classList.add('fade-in');
+            
+            // Scroll to top smoothly
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Handle Back Button
+        backBtn.addEventListener('click', () => {
+            detailView.classList.add('hidden');
+            detailView.classList.remove('fade-in');
+            gridView.classList.remove('hidden');
+            featureButtons.classList.remove('hidden');
+        });
+
+        // 📸 Feature 2: Share to Instagram/Download
+        shareBtn.addEventListener('click', async () => {
+            const originalText = shareBtn.innerHTML;
+            shareBtn.innerHTML = '✨ Generating Magic...';
+            try {
+                // Use html2canvas to take a screenshot of the aesthetic card
+                const canvas = await html2canvas(captureArea, {
+                    scale: 2, // High quality
+                    backgroundColor: null, // Keep glass effect transparent
+                    useCORS: true
+                });
+                
+                const image = canvas.toDataURL("image/png");
+                
+                // Try Web Share API (Mobile native sharing - perfect for Instagram)
+                if (navigator.share) {
+                    try {
+                        const blob = await (await fetch(image)).blob();
+                        const file = new File([blob], 'my-vibe.png', { type: 'image/png' });
+                        await navigator.share({
+                            title: 'My Astro Vibe ✨',
+                            files: [file]
+                        });
+                    } catch (err) {
+                        downloadImage(image); // Fallback
+                    }
+                } else {
+                    downloadImage(image); // Desktop fallback
+                }
+            } catch (error) {
+                console.error("Capture failed:", error);
+                alert("Oops! The magic glitched. Try again!");
+            }
+            shareBtn.innerHTML = originalText;
+        });
+
+        function downloadImage(dataUrl) {
+            const link = document.createElement('a');
+            link.download = 'Astro-Vibe.png';
+            link.href = dataUrl;
+            link.click();
+            confetti({ particleCount: 50, spread: 70, origin: { y: 0.9 }, colors: ['#f472b6', '#c084fc'] });
+        }
+
+        // 💖 Feature 1: Compatibility Logic
+        const compatData = {
+            twin: { score: 85, emoji: "👯‍♀️", title_en: "Twin Flames", title_od: "ଟ୍ୱିନ୍ ଫ୍ଲେମ୍", desc_en: "You two perfectly understand each other. It's giving 'looking in a mirror' vibes—both the good and the chaotic!", desc_od: "ଆପଣ ଦୁହେଁ ପରସ୍ପରକୁ ବହୁତ ଭଲ ଭାବେ ବୁଝନ୍ତି। ଏହା ଦର୍ପଣରେ ଦେଖିବା ପରି ଅଟେ - ଉଭୟ ଭଲ ଏବଂ ବିଶୃଙ୍ଖଳିତ!" },
+            same: { score: 90, emoji: "🌊", title_en: "Same Vibe", title_od: "ଏକା ପରି", desc_en: "You speak the exact same emotional language. The aesthetic is perfectly matched and incredibly cozy.", desc_od: "ଆପଣଙ୍କ ଅନୁଭବ ଏବଂ ଶୈଳୀ ପୂରାପୂରି ସମାନ ଏବଂ ବହୁତ ଆରାମଦାୟକ ଅଟେ।" },
+            unstoppable: { score: 95, emoji: "🔥", title_en: "Unstoppable Duo", title_od: "ଅଦ୍ଭୁତ ଯୋଡି", desc_en: "Air feeds Fire! You hype each other up and are probably the most fun and chaotic duo in the room.", desc_od: "ଆପଣ ଦୁହେଁ ଏକାଠି ବହୁତ ମଜା କରନ୍ତି ଏବଂ ବୋଧହୁଏ ସବୁଠାରୁ ମଜାଳିଆ ଯୋଡି ଅଟନ୍ତି।" },
+            soulmates: { score: 98, emoji: "🌱", title_en: "Soulmates", title_od: "ଆତ୍ମାର ସାଥୀ", desc_en: "Water nourishes Earth. This is a deeply healing, sweet, and romantic connection. Pure safe-space energy.", desc_od: "ଏହା ଏକ ଗଭୀର, ମଧୁର ଏବଂ ରୋମାଣ୍ଟିକ୍ ସମ୍ପର୍କ ଅଟେ। ଶୁଦ୍ଧ ନିରାପଦ ସ୍ଥାନର ଶକ୍ତି।" },
+            steamy: { score: 65, emoji: "🌪️", title_en: "Steamy & Dramatic", title_od: "ରୋମାଞ୍ଚକର", desc_en: "Opposites attract! It's a steamy connection that creates a lot of passion, but someone might boil over.", desc_od: "ବିପରୀତ ଆକର୍ଷଣ! ବହୁତ ପ୍ରେମ ଅଛି, କିନ୍ତୁ କିଛି ନାଟକ ମଧ୍ୟ ହୋଇପାରେ।" },
+            fascinating: { score: 70, emoji: "🌬️", title_en: "Fascinating Mix", title_od: "ଆକର୍ଷଣୀୟ ମିଶ୍ରଣ", desc_en: "You both see the world so differently! It takes patience, but you teach each other completely new ways to exist.", desc_od: "ଦୁହିଁଙ୍କ ଦୃଷ୍ଟିକୋଣ ଅଲଗା, କିନ୍ତୁ ଆପଣ ପରସ୍ପରଠାରୁ ବହୁତ କିଛି ଶିଖନ୍ତି।" },
+            wildcard: { score: 75, emoji: "🃏", title_en: "Wildcard Combo", title_od: "ଅପ୍ରତ୍ୟାଶିତ ଯୋଡି", desc_en: "A totally unpredictable mix! It keeps things interesting and guarantees there's never a boring moment.", desc_od: "ଏକ ଭିନ୍ନ ମିଶ୍ରଣ! ସବୁବେଳେ କିଛି ନୂଆ ଦେଖିବାକୁ ମିଳିବ ଏବଂ କେବେ ବି ବିରକ୍ତିକର ହେବ ନାହିଁ।" }
+        };
+
+        function initCompatibility() {
+            zodiacData.forEach(sign => {
+                const name = currentLang === 'en' ? sign.name : sign.name_od;
+                sign1Select.add(new Option(`${sign.emoji} ${name}`, sign.id));
+                sign2Select.add(new Option(`${sign.emoji} ${name}`, sign.id));
+            });
+            if(zodiacData.length > 1) sign2Select.selectedIndex = 1;
+        }
+
+        vibeCheckBtn.addEventListener('click', () => {
+            gridView.classList.add('hidden');
+            featureButtons.classList.add('hidden');
+            compatibilityView.classList.remove('hidden');
+            compatResult.classList.add('hidden'); // Reset result view
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        backFromCompatBtn.addEventListener('click', () => {
+            compatibilityView.classList.add('hidden');
+            gridView.classList.remove('hidden');
+            featureButtons.classList.remove('hidden');
+        });
+
+        testVibeBtn.addEventListener('click', () => {
+            const s1 = zodiacData.find(s => s.id === sign1Select.value);
+            const s2 = zodiacData.find(s => s.id === sign2Select.value);
+            
+            // Map elements to combinations
+            const fire = ['aries', 'leo', 'sagittarius'];
+            const water = ['cancer', 'scorpio', 'pisces'];
+            const earth = ['taurus', 'virgo', 'capricorn'];
+            const air = ['gemini', 'libra', 'aquarius'];
+
+            const isS1Fire = fire.includes(s1.id), isS2Fire = fire.includes(s2.id);
+            const isS1Water = water.includes(s1.id), isS2Water = water.includes(s2.id);
+            const isS1Earth = earth.includes(s1.id), isS2Earth = earth.includes(s2.id);
+            const isS1Air = air.includes(s1.id), isS2Air = air.includes(s2.id);
+
+            let resKey = 'wildcard';
+            // Determine Vibe
+            if (s1.id === s2.id) resKey = 'twin';
+            else if ((isS1Fire && isS2Fire) || (isS1Water && isS2Water) || (isS1Earth && isS2Earth) || (isS1Air && isS2Air)) resKey = 'same';
+            else if ((isS1Fire && isS2Air) || (isS1Air && isS2Fire)) resKey = 'unstoppable';
+            else if ((isS1Earth && isS2Water) || (isS1Water && isS2Earth)) resKey = 'soulmates';
+            else if ((isS1Fire && isS2Water) || (isS1Water && isS2Fire)) resKey = 'steamy';
+            else if ((isS1Earth && isS2Air) || (isS1Air && isS2Earth)) resKey = 'fascinating';
+
+            let score = compatData[resKey].score;
+            // Pseudo-randomize a little bit to make the score feel unique
+            const tweak = (s1.name.length + s2.name.length) % 10;
+            score = Math.min(100, score + tweak - 5);
+
+            compatScore.textContent = currentLang === 'en' ? `${score}% Match` : `${score}% ମେଳ`;
+            compatTitle.textContent = currentLang === 'en' ? compatData[resKey].title_en : compatData[resKey].title_od;
+            compatDesc.textContent = currentLang === 'en' ? compatData[resKey].desc_en : compatData[resKey].desc_od;
+            compatEmoji.textContent = compatData[resKey].emoji;
+
+            compatResult.classList.remove('hidden');
+            confetti({ particleCount: score, spread: 80, origin: { y: 0.7 }, colors: ['#f472b6', '#a78bfa', '#fb7185'] });
+        });
+
+        // 🔮 Feature 3: Daily Tarot Logic
+        const tarotCards = [
+            { emoji: '☀️', name_en: 'The Sun', name_od: 'ସୂର୍ଯ୍ୟ', meaning_en: 'Joy, success, and vitality. Today is your day to shine! Your energy is absolutely radiant right now.', meaning_od: 'ଖୁସି ଏବଂ ସଫଳତା। ଆଜି ଚମକିବାର ଦିନ! ଆପଣଙ୍କ ଶକ୍ତି ବର୍ତ୍ତମାନ ବହୁତ ଉଜ୍ଜ୍ୱଳ ଅଟେ।' },
+            { emoji: '🌟', name_en: 'The Star', name_od: 'ତାରା', meaning_en: 'Hope and inspiration. Trust that the universe has your back. A deeply healing aesthetic surrounds you.', meaning_od: 'ଆଶା ଏବଂ ପ୍ରେରଣା। ବିଶ୍ୱାସ କରନ୍ତୁ ଯେ ବ୍ରହ୍ମାଣ୍ଡ ଆପଣଙ୍କ ସାଥୀରେ ଅଛି। ଏକ ଗଭୀର ଶାନ୍ତି ଦେଉଥିବା ପରିବେଶ ଆପଣଙ୍କ ଚାରିପାଖରେ ଅଛି।' },
+            { emoji: '🌙', name_en: 'The Moon', name_od: 'ଚନ୍ଦ୍ର', meaning_en: 'Intuition and mystery. Pay attention to your dreams tonight. Trust your gut feelings.', meaning_od: 'ଅନ୍ତର୍ଜ୍ଞାନ ଏବଂ ରହସ୍ୟ। ଆପଣଙ୍କ ସ୍ୱପ୍ନ ଏବଂ ମନର କଥା ଶୁଣନ୍ତୁ।' },
+            { emoji: '💖', name_en: 'The Lovers', name_od: 'ପ୍ରେମୀ', meaning_en: 'Deep harmony and choices. A beautiful connection (romantic or platonic) is highly favored today.', meaning_od: 'ଗଭୀର ଶାନ୍ତି ଏବଂ ପ୍ରେମ। ଏକ ସୁନ୍ଦର ସମ୍ପର୍କ ଆଜି ଆହୁରି ମଜବୁତ ହେବ।' },
+            { emoji: '👑', name_en: 'The Empress', name_od: 'ସମ୍ରାଜ୍ଞୀ', meaning_en: 'Abundance and creativity. Treat yourself like royalty today. Pamper yourself and create something beautiful.', meaning_od: 'ପ୍ରାଚୁର୍ଯ୍ୟ ଏବଂ ସୃଜନଶୀଳତା। ଆଜି ନିଜକୁ ରାଣୀ ପରି ଅନୁଭବ କରନ୍ତୁ ଏବଂ କିଛି ସୁନ୍ଦର ସୃଷ୍ଟି କରନ୍ତୁ।' },
+            { emoji: '⚡', name_en: 'The Magician', name_od: 'ଯାଦୁକର', meaning_en: 'Manifestation power! You have all the tools you need to make your aesthetic vision come true today.', meaning_od: 'ଯାଦୁକରୀ ଶକ୍ତି! ଆପଣଙ୍କ ସ୍ୱପ୍ନକୁ ସାକାର କରିବା ପାଇଁ ଆପଣଙ୍କ ପାଖରେ ସବୁକିଛି ଅଛି।' },
+            { emoji: '🎡', name_en: 'Wheel of Fortune', name_od: 'ଭାଗ୍ୟ ଚକ୍ର', meaning_en: 'Good luck and destiny. A sudden positive twist of fate is coming your way. Say yes to surprises!', meaning_od: 'ଭାଗ୍ୟ ଏବଂ ସୁଯୋଗ। ଏକ ଆଶ୍ଚର୍ଯ୍ୟଜନକ ସୁଖଦ ଖବର ମିଳିପାରେ।' }
+        ];
+
+        tarotBtn.addEventListener('click', () => {
+            tarotModal.classList.remove('hidden');
+            tarotCardFace.classList.add('hidden');
+            tarotCardBack.classList.remove('hidden');
+        });
+
+        closeTarotBtn.addEventListener('click', () => {
+            tarotModal.classList.add('hidden');
+        });
+
+        tarotCardBack.addEventListener('click', () => {
+            // "Pull" a card based on today's date so it's a "Daily" pull
+            const today = new Date().toDateString();
+            let hash = 0;
+            for (let i = 0; i < today.length; i++) {
+                hash = today.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const index = Math.abs(hash) % tarotCards.length;
+            const card = tarotCards[index];
+
+            // Animation out
+            tarotCardBack.classList.add('hidden');
+            
+            // Set Data
+            tarotEmoji.textContent = card.emoji;
+            tarotName.textContent = currentLang === 'en' ? card.name_en : card.name_od;
+            tarotMeaning.textContent = currentLang === 'en' ? card.meaning_en : card.meaning_od;
+            
+            // Animation in
+            tarotCardFace.classList.remove('hidden');
+            tarotCardFace.classList.add('animate-[fadeIn_0.5s_ease-out]');
+
+            confetti({ particleCount: 30, spread: 50, origin: { y: 0.5 }, colors: ['#818cf8', '#c084fc'] });
+        });
+
+        // Initialize App
+        updateLanguage();
+
+    </script>
+</body>
+</html>
